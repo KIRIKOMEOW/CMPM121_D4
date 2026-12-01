@@ -4,6 +4,10 @@
 class_name Session
 extends RefCounted
 
+signal run_started
+signal energy_collected
+signal crashed
+
 var board: Board
 var dragon: Dragon
 var food := Vector2i(-1, -1)
@@ -41,7 +45,9 @@ func place_food() -> void:
 func turn(direction: Vector2i) -> void:
 	if game_over:
 		return
-	started = true
+	if not started:
+		started = true
+		run_started.emit()
 	dragon.turn(direction)
 
 
@@ -60,9 +66,11 @@ func tick() -> void:
 		dragon.body.pop_front()
 		dragon.body.append(old_tail)
 		dragon.heading = old_heading
+		crashed.emit()
 		return
 
 	if head == food:
 		dragon.body.append(old_tail)
 		score += 1
 		place_food()
+		energy_collected.emit()

@@ -1,6 +1,24 @@
 extends "res://tests/test_case.gd"
 
 
+func test_sound_cues_follow_gameplay_transitions_once() -> void:
+	var session := Session.new(Vector2i(10, 10))
+	var cues: Array[String] = []
+	session.run_started.connect(func(): cues.append("start"))
+	session.energy_collected.connect(func(): cues.append("pickup"))
+	session.crashed.connect(func(): cues.append("crash"))
+	session.food = Vector2i(6, 5)
+	session.tick()
+	session.turn(Vector2i.RIGHT)
+	session.turn(Vector2i.RIGHT)
+	session.tick()
+	session.food = Vector2i(1, 1)
+	for i in range(5):
+		session.tick()
+	session.turn(Vector2i.UP)
+	assert_eq(cues, ["start", "pickup", "crash"])
+
+
 func test_a_tick_moves_the_dragon_head() -> void:
 	var session := Session.new(Vector2i(10, 10))
 	session.turn(Vector2i.RIGHT)

@@ -15,6 +15,16 @@ Each pickup adds another joint to steer around walls and the snake's own body.
 | Levels in text files | Language | At least three arenas can be loaded from text files without changing the code. Tests verify that every level can be parsed and has a clear starting area. |
 | Sound as code | Content | A script generates mechanical sounds for starting the game, collecting an energy cell, and crashing. All three sounds are triggered by signals from the core. |
 
+## Sound as code
+
+Run `uv run --no-project tools/build_sfx.py` to regenerate the three WAV files in `sfx/`.
+The first arrow key starts the motor whine. Picking up a blue energy cell plays a rising
+two-note chime. Hitting a wall or the snake's body plays a metallic impact.
+`Session` emits `run_started`, `energy_collected`, and `crashed` at those transitions.
+`app/main.gd` connects each new session to the three audio players in `main.tscn`,
+including after a restart. The session test checks that extra turns and ticks do not
+repeat a cue.
+
 ## Words we use
 
 | Word | Meaning | In code |

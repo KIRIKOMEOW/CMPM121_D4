@@ -23,6 +23,7 @@ var _clock := 0.0
 
 
 func _ready() -> void:
+	_connect_sounds()
 	meshes = Stage.load_kit()
 	_build_stage()
 	_build_ui()
@@ -127,8 +128,15 @@ func _update_ui() -> void:
 
 func _restart() -> void:
 	session = Session.new(GRID)
+	_connect_sounds()
 	_clock = 0.0
 	camera.position = _center(session.dragon.body[0]) + CAMERA_OFFSET
 	_draw_dragon()
 	_draw_food()
 	_update_ui()
+
+
+func _connect_sounds() -> void:
+	session.run_started.connect($PowerOn.play)
+	session.energy_collected.connect($Recharge.play)
+	session.crashed.connect($Crash.play)
