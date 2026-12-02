@@ -12,7 +12,11 @@ const DIRECTIONS := {
 	"ui_right": Vector2i.RIGHT,
 }
 
-var session := Session.new(GRID)
+var session: Session
+var level_files: PackedStringArray = []
+var level_index := 0
+var level_name := "Default Arena"
+var stage: Node3D
 var meshes := {}  # kit piece name -> Mesh, shared by everything that shows it (Flyweight)
 var segments: Array[MeshInstance3D] = []
 var camera := Camera3D.new()
@@ -23,8 +27,11 @@ var _clock := 0.0
 
 
 func _ready() -> void:
+	_load_levels()
+	session = _create_session()
 	_connect_sounds()
 	meshes = Stage.load_kit()
+	add_child(camera)
 	_build_stage()
 	_build_ui()
 	food_instance.mesh = meshes["food"]
@@ -36,9 +43,15 @@ func _ready() -> void:
 ## Input arrives as events, so even a tap shorter than one frame is never missed.
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
-		if event.pressed and not event.echo and event.keycode == KEY_R:
-			_restart()
-			return
+		if event.pressed and not event.echo:
+			if event.keycode == KEY_R:
+				_restart()
+				return
+
+			if event.keycode == KEY_N and not level_files.is_empty():
+				level_index = (level_index + 1) % level_files.size()
+				_restart()
+				return
 
 	for action in DIRECTIONS:
 		if event.is_action_pressed(action):
@@ -60,8 +73,12 @@ func _process(delta: float) -> void:
 
 ## Sky, light, and tiles live in app/stage.gd; the camera follows the head.
 func _build_stage() -> void:
-	add_child(Stage.new(session.board.tiles, meshes))
-	add_child(camera)
+	if is_instance_valid(stage):
+		remove_child(stage)
+		stage.queue_free()
+
+	stage = Stage.new(session.board.tiles, meshes)
+	add_child(stage)
 	camera.position = _center(session.dragon.body[0]) + CAMERA_OFFSET
 
 
@@ -116,24 +133,49 @@ func _build_ui() -> void:
 
 
 func _update_ui() -> void:
-	score_label.text = "Score: %d" % session.score
+	score_label.text = "Score: %d | %s" % [session.score, level_name]
 
 	if session.game_over:
-		status_label.text = "Game Over\nFinal Score: %d\nPress R to restart" % session.score
+		status_label.text = (
+			"Game Over\nFinal Score: %d\nPress R to restart\nPress N for next level" % session.score
+		)
 	elif not session.started:
-		status_label.text = "Press an arrow key to start"
+		status_label.text = "Press an arrow key to start\nPress N for next level"
 	else:
 		status_label.text = ""
 
 
 func _restart() -> void:
-	session = Session.new(GRID)
+	session = _create_session()
 	_connect_sounds()
 	_clock = 0.0
-	camera.position = _center(session.dragon.body[0]) + CAMERA_OFFSET
+	_build_stage()
 	_draw_dragon()
 	_draw_food()
 	_update_ui()
+
+
+func _load_levels() -> void:
+	for file in DirAccess.get_files_at("res://levels"):
+		if file.get_extension() == "txt":
+			level_files.append(file)
+
+	level_files.sort()
+
+
+func _create_session() -> Session:
+	if not level_files.is_empty():
+		var file := level_files[level_index]
+		var text := FileAccess.get_file_as_string("res://levels/" + file)
+		var board := Level.parse(text)
+
+		if board != null:
+			level_name = file.get_basename().replace("_", " ").capitalize()
+			return Session.new(board.size, 12345, board)
+
+	level_name = "Default Arena"
+	push_error("Could not load a text level.")
+	return Session.new(GRID)
 
 
 func _connect_sounds() -> void:
