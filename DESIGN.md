@@ -26,7 +26,7 @@ New maps can be added without changing the code. `tests/level_test.gd` checks th
 ## Sound as code
 
 Run `uv run --no-project tools/build_sfx.py` to regenerate the three WAV files in `sfx/`.
-The first arrow key starts the motor whine. Picking up a blue energy cell plays a rising
+The first movement key (WASD or an arrow key) starts the motor whine. Picking up a blue energy cell plays a rising
 two-note chime. Hitting a wall or the snake's body plays a metallic impact.
 `Session` emits `run_started`, `energy_collected`, and `crashed` at those transitions.
 `app/main.gd` connects each new session to the three audio players in `main.tscn`,

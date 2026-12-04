@@ -5,6 +5,12 @@ extends Node3D
 const GRID := Vector2i(48, 48)  # your call: bigger grids make the dragon feel finer
 const TICK_SECONDS := 0.1
 const CAMERA_OFFSET := Vector3(0, 11, 7.5)  # above and behind the head
+const WASD := {
+	KEY_W: Vector2i.UP,
+	KEY_A: Vector2i.LEFT,
+	KEY_S: Vector2i.DOWN,
+	KEY_D: Vector2i.RIGHT,
+}
 const DIRECTIONS := {
 	"ui_up": Vector2i.UP,
 	"ui_down": Vector2i.DOWN,
@@ -44,6 +50,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		if event.pressed and not event.echo:
+			if WASD.has(event.keycode):
+				session.turn(WASD[event.keycode])
+				return
+
 			if event.keycode == KEY_R:
 				_restart()
 				return
@@ -140,7 +150,7 @@ func _update_ui() -> void:
 			"Game Over\nFinal Score: %d\nPress R to restart\nPress N for next level" % session.score
 		)
 	elif not session.started:
-		status_label.text = "Press an arrow key to start\nPress N for next level"
+		status_label.text = "Use WASD or arrow keys to start and steer\nPress N for next level"
 	else:
 		status_label.text = ""
 
