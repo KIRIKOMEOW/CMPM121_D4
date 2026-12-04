@@ -4,7 +4,8 @@ extends Node3D
 
 const GRID := Vector2i(48, 48)  # your call: bigger grids make the dragon feel finer
 const TICK_SECONDS := 0.1
-const CAMERA_OFFSET := Vector3(0, 11, 7.5)  # above and behind the head
+const CAMERA_HEIGHT := 18.0
+const CAMERA_MARGIN := 1.2
 const WASD := {
 	KEY_W: Vector2i.UP,
 	KEY_A: Vector2i.LEFT,
@@ -39,6 +40,7 @@ func _ready() -> void:
 	meshes = Stage.load_kit()
 	add_child(camera)
 	_build_stage()
+	get_viewport().size_changed.connect(_frame_board)
 	_build_ui()
 	food_instance.mesh = meshes["food"]
 	add_child(food_instance)
@@ -78,10 +80,9 @@ func _process(delta: float) -> void:
 			_draw_food()
 
 	_update_ui()
-	_follow(delta)
 
 
-## Sky, light, and tiles live in app/stage.gd; the camera follows the head.
+## Sky, light, and tiles live in app/stage.gd.
 func _build_stage() -> void:
 	if is_instance_valid(stage):
 		remove_child(stage)
@@ -89,14 +90,20 @@ func _build_stage() -> void:
 
 	stage = Stage.new(session.board.tiles, meshes)
 	add_child(stage)
-	camera.position = _center(session.dragon.body[0]) + CAMERA_OFFSET
+	_frame_board()
 
 
-## Ease toward the head each frame, so the camera glides while the dragon steps.
-func _follow(delta: float) -> void:
-	var target := _center(session.dragon.body[0]) + CAMERA_OFFSET
-	camera.position = camera.position.lerp(target, 1 - exp(-3 * delta))
-	camera.look_at(camera.position - CAMERA_OFFSET)
+## Fit the entire board in a top-down view.
+func _frame_board() -> void:
+	var board_size := session.board.size
+	var viewport_size := get_viewport().get_visible_rect().size
+	var aspect := maxf(viewport_size.x, 1.0) / maxf(viewport_size.y, 1.0)
+
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	camera.position = Vector3(board_size.x / 2.0, CAMERA_HEIGHT, board_size.y / 2.0)
+	camera.rotation_degrees = Vector3(-90, 0, 0)
+	camera.size = maxf(board_size.y, board_size.x / aspect) * CAMERA_MARGIN
 
 
 func _draw_dragon() -> void:
